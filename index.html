@@ -1,0 +1,587 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>REAL COIN PUSHER</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10141c;color:white;font-family:Arial,"Noto Sans JP",sans-serif;overflow:hidden;touch-action:manipulation}
+button{border:0;border-radius:10px;padding:12px 18px;font-weight:bold;cursor:pointer;color:white;background:#2879c8}
+button:active{transform:scale(.97)}
+#game{width:100vw;height:100dvh;position:relative;overflow:hidden;background:radial-gradient(#34485b,#111923)}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#money{position:absolute;top:10px;left:10px;z-index:5;background:linear-gradient(135deg,#fff2bd,#d89b28);color:#633b00;padding:10px 16px;border-radius:13px;font-size:clamp(17px,3vw,27px);font-weight:900;box-shadow:0 3px 15px #0008;border:2px solid #fff8}
+#money small{display:block;font-size:10px}
+#pause{position:absolute;right:10px;top:10px;z-index:8;background:#263849;border:1px solid #8299ad}
+#deckSelect{position:absolute;top:65px;right:10px;z-index:5;display:flex;gap:5px}
+#deckSelect button{padding:8px 12px;background:#40576a}
+#deckSelect button.active{background:#e2a832;color:#392200}
+#joystick{position:absolute;left:22px;bottom:22px;width:116px;height:116px;border-radius:50%;background:#111a29a8;border:3px solid #9cb2c8;z-index:6;display:none;touch-action:none;box-shadow:0 0 15px #0008}
+#stick{position:absolute;width:48px;height:48px;border-radius:50%;left:31px;top:31px;background:linear-gradient(145deg,#fff,#7d8b9a);border:3px solid #dce7f0;box-shadow:0 4px 12px #0009;pointer-events:none}
+#dropHint{position:absolute;bottom:12px;right:15px;color:#fff9;font-size:12px;pointer-events:none}
+#overlay{position:absolute;inset:0;z-index:20;background:#08111deF;display:none;align-items:center;justify-content:center;padding:15px;overflow:auto}
+.panel{width:min(550px,96vw);max-height:94%;overflow:auto;background:linear-gradient(145deg,#26394b,#101b29);border:2px solid #8fa9bd;border-radius:20px;padding:24px;box-shadow:0 10px 50px #000b;text-align:center}
+.panel h1{color:#ffd66c;margin-top:0}
+.panel p{text-align:left;line-height:1.8}
+.panel button{margin:5px}
+.gold{color:#ffd45a}
+#toast{position:absolute;top:20%;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;font-size:clamp(24px,5vw,46px);font-weight:1000;color:#ffe36b;text-shadow:0 3px 8px #000,0 0 20px #ff9c00;opacity:0;white-space:nowrap}
+#toast.show{animation:toast 1.4s ease}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,20px) scale(.5)}20%{opacity:1;transform:translate(-50%,0) scale(1.2)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-35px) scale(1)}}
+#rotate{position:absolute;inset:0;background:#111c2b;z-index:50;display:none;align-items:center;justify-content:center;text-align:center;font-size:24px;font-weight:bold;padding:30px}
+#rotate div{max-width:320px}
+#rotate span{display:block;font-size:65px;margin-bottom:20px}
+#codeBox{width:100%;padding:12px;border-radius:8px;border:1px solid #8da3b6;background:#101820;color:white;margin:8px 0}
+#roulette{font-size:24px;color:#ffdf75;font-weight:900;min-height:65px;margin:12px}
+#eventText{font-size:14px;color:#b9d9ed}
+</style>
+</head>
+<body>
+<div id="game">
+ <canvas id="screen" width="1000" height="650"></canvas>
+ <div id="money"><small>YOUR MONEY</small>¥<span id="moneyValue">30,000</span></div>
+ <button id="pause" data-ui>Ⅱ 一時停止</button>
+ <div id="deckSelect" data-ui>
+  <button class="active" id="upperBtn" data-ui>上段</button>
+  <button id="lowerBtn" data-ui>下段</button>
+ </div>
+ <div id="joystick" data-ui><div id="stick"></div></div>
+ <div id="dropHint">タップ / ENTER：コイン投入</div>
+ <div id="toast"></div>
+ <div id="rotate"><div><span>📱 ↻</span>スマホを横向きにしてください</div></div>
+ <div id="overlay">
+  <div class="panel" id="panel"></div>
+ </div>
+</div>
+<script>
+(() => {
+"use strict";
+const {Engine,World,Bodies,Body,Events}=Matter;
+const $=id=>document.getElementById(id);
+const canvas=$("screen"),ctx=canvas.getContext("2d");
+const engine=Engine.create({enableSleeping:false});
+engine.gravity.y=0.85;
+engine.positionIterations=8;
+engine.velocityIterations=6;
+engine.constraintIterations=4;
+const world=engine.world;
+const W=1000,H=650;
+let money=0,coins=[],gold=[],pockets=[],deck=0;
+let paused=true,started=false,hasGift=false,skipRules=false;
+let joystick={x:500,y:150,active:false,pointer:null};
+let pusher={upper:215,lower:465,dir:1,phase:0};
+let last=performance.now(),acc=0;
+let goldTimer=0,bonusActive=false,bonusTimer=0;
+let squirrel=null,panda=null,doorOpen=0;
+let effects=[],savingCode="";
+let selectedDeck=0;
+let codePending=false;
+let savedCoins=[];
+const SAVE="real_coin_pusher_v1";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>Math.floor(n).toLocaleString("ja-JP");
+function save(){
+ const data={
+  money,hasGift,skipRules,started,
+  coins:coins.map(c=>({x:c.position.x,y:c.position.y,vx:c.velocity.x,vy:c.velocity.y,deck:c.plugin.deck,flip:c.plugin.flip})),
+  gold:gold.map(g=>({x:g.position.x,y:g.position.y,deck:g.plugin.deck})),
+  deck
+ };
+ try{localStorage.setItem(SAVE,JSON.stringify(data))}catch(e){}
+}
+function load(){
+ try{
+  const d=JSON.parse(localStorage.getItem(SAVE)||"null");
+  if(!d)return false;
+  money=d.money??30000;hasGift=d.hasGift??false;skipRules=d.skipRules??false;
+  started=d.started??false;deck=d.deck??0;
+  savedCoins=d.coins||[];
+  return true;
+ }catch(e){return false}
+}
+const hadSave=load();
+function updateMoney(){ $("moneyValue").textContent=fmt(money); }
+function toast(t){const e=$("toast");e.textContent=t;e.classList.remove("show");void e.offsetWidth;e.classList.add("show")}
+function addEffect(x,y,text,color="#ffe36b"){
+ effects.push({x,y,text,color,life:1});
+}
+function showPanel(html){
+ $("panel").innerHTML=html;
+ $("overlay").style.display="flex";
+ paused=true;
+}
+function hidePanel(){ $("overlay").style.display="none"; }
+function giftScreen(){
+ showPanel(`<h1>🎁 30,000円プレゼント！</h1>
+ <div style="font-size:48px;color:#ffdb67;font-weight:1000">¥30,000</div>
+ <p style="text-align:center">ゲーム開始プレゼント！</p>
+ <button id="receive" style="width:85%;font-size:22px;background:#d99c27;color:#422900">受け取る！</button>`);
+ $("receive").onclick=()=>{
+  if(!hasGift){money+=30000;hasGift=true;updateMoney();save()}
+  rulesScreen();
+ };
+}
+function rulesScreen(){
+ showPanel(`<h1>📖 ルール説明</h1>
+ <div style="text-align:left;line-height:1.8">
+ <b>1. コインについて</b>
+ <p>このゲームはあなたの所持金から100円玉を使って行います。ときどきボーナスの金塊500円分が出現します。</p>
+ <b>2. コインの投入方法</b>
+ <p>投入口は一つです。スティックをドラッグして落とし口を前後左右に動かし、画面をタップしてコインを投入します。上段と下段のどちらにも投入できます。パソコンでは矢印キーで落とし口を操作し、Enterキーで投入します。</p>
+ <b>3. ボーナスポケット</b>
+ <p>上段と下段の境目にある3つのポケットにコインが入ると、ルーレットが始まります。</p>
+ <b>4. 金塊ボーナス</b>
+ <p>金塊が落ちると500円獲得でき、ルーレットが始まります。</p>
+ <b>5. ルーレット</b>
+ <p>30枚投入、50枚投入、落とし口の返し、お手伝いリス、パンダ登場のいずれかが当たります。</p>
+ <b>6. お手伝いリス</b>
+ <p>リスは落ちそうなコインを左右交互に拾い、1秒で拾い、2秒かけてほっぺたに入れます。3回拾った後、段差をジャンプして上段に運びます。これを5往復します。リスにコインが当たると、ほっぺたのコインを全部こぼします。リスが働いている間もコインを投入できます。</p>
+ <b>7. パンダ</b>
+ <p>専用の扉からパンダが出てきて、上から転がって落ちていきます。働きはそのときの盤面によって変わります。</p>
+ </div>
+ <label style="display:block;text-align:left;margin:15px 0"><input type="checkbox" id="skip"> 次から表示しない</label>
+ <button id="read" style="width:85%;font-size:18px">読みました</button>`);
+ $("read").onclick=()=>{
+  skipRules=$("skip").checked;
+  started=true;hidePanel();paused=false;save();
+ };
+}
+function startFlow(){
+ if(!hasGift)giftScreen();
+ else if(!skipRules)rulesScreen();
+ else {hidePanel();paused=false;started=true;}
+}
+function addWall(x,y,w,h){
+ World.add(world,Bodies.rectangle(x,y,w,h,{isStatic:true,friction:.9,restitution:.1,label:"wall"}));
+}
+function setupPhysics(){
+ World.clear(world,false);
+ Engine.clear(engine);
+ coins=[];gold=[];
+ // Upper and lower trays: side rails and rear walls.
+ for(const top of [true,false]){
+  const y=top?80:350;
+  addWall(145,y+95,18,210);
+  addWall(855,y+95,18,210);
+  addWall(500,y-8,720,18);
+  // tray side guides
+  addWall(145,y+180,18,100);
+  addWall(855,y+180,18,100);
+ }
+ // Moving pusher bars are kinematic rectangles.
+ pusher.upper=215;pusher.lower=485;
+ pusher.upperBody=Bodies.rectangle(500,pusher.upper,680,18,{isStatic:true,label:"pusher"});
+ pusher.lowerBody=Bodies.rectangle(500,pusher.lower,680,18,{isStatic:true,label:"pusher"});
+ World.add(world,[pusher.upperBody,pusher.lowerBody]);
+ // Pocket positions at divider
+ pockets=[330,500,670].map(x=>({x,y:315,hit:0}));
+}
+function makeCoin(x,y,d=0){
+ if(money<100){toast("所持金が足りません");return}
+ money-=100;updateMoney();
+ const r=15;
+ const b=Bodies.circle(x,y,r,{
+  restitution:.18,friction:.65,frictionStatic:.9,frictionAir:.012,
+  density:.003,label:"coin",
+  collisionFilter:{group:0}
+ });
+ b.plugin={deck:d,flip:Math.random(),born:Date.now(),bonus:false};
+ Body.setVelocity(b,{x:(Math.random()-.5)*1.1,y:1.5});
+ coins.push(b);World.add(world,b);
+ addEffect(x,y,"−100円","#ff9d7a");
+ save();
+}
+function makeBonusCoin(x,y,d=0){
+ const b=Bodies.circle(x,y,15,{restitution:.18,friction:.65,frictionAir:.012,density:.003,label:"coin"});
+ b.plugin={deck:d,flip:Math.random(),born:Date.now(),bonus:true};
+ coins.push(b);World.add(world,b);
+}
+function makeGold(x,y,d=0){
+ const b=Bodies.rectangle(x,y,42,25,{restitution:.15,friction:.8,density:.008,label:"gold"});
+ b.plugin={deck:d};
+ gold.push(b);World.add(world,b);
+}
+function removeBody(arr,b){World.remove(world,b);const i=arr.indexOf(b);if(i>=0)arr.splice(i,1)}
+function award(n,x=500,y=300){
+ money+=n;updateMoney();addEffect(x,y,`+${fmt(n)}円`);toast(`+${fmt(n)}円！`);save();
+}
+function checkPockets(c){
+ if(c.plugin.deck!==0)return;
+ for(const p of pockets){
+  if(Math.abs(c.position.x-p.x)<25&&c.position.y>290&&c.position.y<335){
+   if(!p.hit){p.hit=1;removeBody(coins,c);startRoulette("ポケットに入った！");return}
+  }
+ }
+}
+function checkFallen(){
+ for(const c of [...coins]){
+  const y=c.position.y;
+  if(c.plugin.deck===0&&y>278&&y<345){checkPockets(c)}
+  if(y>570||c.position.x<110||c.position.x>890){
+   removeBody(coins,c);
+   award(100,c.position.x,550);
+  }
+ }
+ for(const g of [...gold]){
+  if(g.position.y>560||g.position.x<100||g.position.x>900){
+   removeBody(gold,g);award(500,g.position.x,550);startRoulette("金塊ボーナス！");
+  }
+ }
+}
+function startRoulette(reason){
+ if(bonusActive)return;
+ bonusActive=true;paused=true;
+ const prizes=["30枚投入！","50枚投入！","落とし口の返し！","お手伝いリス！","パンダ登場！"];
+ let count=0,interval=setInterval(()=>{
+  $("roulette").textContent=prizes[count%prizes.length];
+  count++;
+ },90);
+ showPanel(`<h1>🎉 BONUS ROULETTE</h1><p style="text-align:center">${reason}</p><div id="roulette">抽選中...</div><div id="eventText">ボーナス抽選！</div>`);
+ // showPanel replaces roulette node; use panel query
+ const roulette=$("panel").querySelector("#roulette");
+ count=0;
+ const timer=setInterval(()=>{
+  roulette.textContent=prizes[count%5];count++;
+ },85);
+ setTimeout(()=>{
+  clearInterval(timer);clearInterval(interval);
+  const prize=prizes[Math.floor(Math.random()*prizes.length)];
+  roulette.textContent="🎊 "+prize;
+  $("eventText").textContent="おめでとう！";
+  applyPrize(prize);
+  const btn=document.createElement("button");btn.textContent="ゲームに戻る";btn.onclick=()=>{
+   hidePanel();paused=false;bonusActive=false;save();
+  };
+  $("panel").appendChild(btn);
+ },2600);
+}
+let returnDeflector=false;
+function applyPrize(p){
+ if(p.startsWith("30"))for(let i=0;i<30;i++)makeBonusCoin(300+Math.random()*400,130,0);
+ if(p.startsWith("50"))for(let i=0;i<50;i++)makeBonusCoin(300+Math.random()*400,130,0);
+ if(p.startsWith("落とし口"))returnDeflector=true;
+ if(p.startsWith("お手伝い"))startSquirrel();
+ if(p.startsWith("パンダ"))startPanda();
+}
+function startSquirrel(){
+ squirrel={x:200,y:285,trip:0,stage:0,timer:0,held:0,side:0,active:true};
+}
+function startPanda(){
+ panda={x:800,y:90,vx:-2,vy:0,active:true};
+ doorOpen=1;
+}
+function updateEvents(dt){
+ if(squirrel?.active){
+  squirrel.timer+=dt;
+  if(squirrel.stage===0&&squirrel.timer>1){
+   squirrel.timer=0;squirrel.held++;squirrel.stage=1;
+  }else if(squirrel.stage===1&&squirrel.timer>2){
+   squirrel.timer=0;squirrel.stage=0;squirrel.side++;
+   if(squirrel.held>=3){squirrel.stage=2;squirrel.timer=0}
+  }else if(squirrel.stage===2&&squirrel.timer>1.5){
+   squirrel.timer=0;squirrel.held=0;squirrel.trip++;
+   squirrel.x=squirrel.trip%2?780:200;
+   if(squirrel.trip>=5)squirrel.active=false;
+  }
+ }
+ if(panda?.active){
+  panda.vy+=.12;panda.x+=panda.vx;panda.y+=panda.vy;
+  if(panda.x<160||panda.x>840)panda.vx*=-1;
+  if(panda.y>540){panda.active=false}
+  // Panda gently bumps nearby coins based on actual board position.
+  for(const c of coins){
+   const dx=c.position.x-panda.x,dy=c.position.y-panda.y;
+   const dist=Math.hypot(dx,dy);
+   if(dist<38&&dist>0){
+    Body.applyForce(c,c.position,{x:dx/dist*.0015,y:dy/dist*.0015});
+   }
+  }
+ }
+}
+function updatePusher(dt){
+ pusher.phase+=dt;
+ const move=Math.sin(pusher.phase*1.5);
+ const upperY=190+move*27;
+ const lowerY=465+move*27;
+ Body.setPosition(pusher.upperBody,{x:500,y:upperY});
+ Body.setPosition(pusher.lowerBody,{x:500,y:lowerY});
+ pusher.upper=upperY;pusher.lower=lowerY;
+}
+function drawCoin(c){
+ const x=c.position.x,y=c.position.y;
+ const r=15;
+ ctx.save();ctx.translate(x,y);
+ ctx.rotate(c.angle);
+ // thickness shadow
+ ctx.fillStyle="#493b24";ctx.beginPath();ctx.ellipse(2,4,r+1,r*.87,0,0,Math.PI*2);ctx.fill();
+ const grad=ctx.createRadialGradient(-5,-7,1,0,0,20);
+ grad.addColorStop(0,"#fffde1");grad.addColorStop(.22,"#e8e1bb");
+ grad.addColorStop(.48,"#b7a77b");grad.addColorStop(.72,"#f1e5b6");grad.addColorStop(1,"#75694d");
+ ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#f9f0c8";ctx.lineWidth=1.5;ctx.stroke();
+ ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.strokeStyle="#9a8c65";ctx.lineWidth=1;ctx.stroke();
+ ctx.fillStyle="#a18d5b";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.font="bold 12px serif";
+ if(Math.floor(c.plugin.flip*2)%2===0){
+  ctx.font="bold 12px serif";ctx.fillText("100",0,1);
+ }else{
+  ctx.font="bold 13px serif";ctx.fillText("✿",0,1);
+  ctx.font="5px serif";ctx.fillText("平成",0,8);
+ }
+ // milled edge marks
+ ctx.strokeStyle="#766a4b";ctx.lineWidth=.8;
+ for(let i=0;i<32;i++){let a=i*Math.PI/16;ctx.beginPath();ctx.moveTo(Math.cos(a)*14,Math.sin(a)*14);ctx.lineTo(Math.cos(a)*15,Math.sin(a)*15);ctx.stroke()}
+ ctx.restore();
+}
+function drawGold(g){
+ ctx.save();ctx.translate(g.position.x,g.position.y);ctx.rotate(g.angle);
+ const gr=ctx.createLinearGradient(-22,-12,22,12);
+ gr.addColorStop(0,"#fff5a2");gr.addColorStop(.3,"#ffd42e");gr.addColorStop(.65,"#bd7910");gr.addColorStop(1,"#fff0a0");
+ ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(-21,-8);ctx.lineTo(-12,-13);ctx.lineTo(19,-10);ctx.lineTo(22,8);ctx.lineTo(12,13);ctx.lineTo(-21,9);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#fff4ad";ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle="#8e5b00";ctx.font="bold 10px serif";ctx.textAlign="center";ctx.fillText("GOLD",0,3);
+ ctx.restore();
+}
+function drawTray(y,label){
+ // metallic tray
+ const gr=ctx.createLinearGradient(0,y,0,y+210);
+ gr.addColorStop(0,"#d2d9df");gr.addColorStop(.12,"#667987");gr.addColorStop(.4,"#293c4b");gr.addColorStop(1,"#101c27");
+ ctx.fillStyle=gr;ctx.fillRect(140,y,720,205);
+ ctx.strokeStyle="#d5e1e9";ctx.lineWidth=5;ctx.strokeRect(140,y,720,205);
+ // brushed lines
+ ctx.strokeStyle="#ffffff12";ctx.lineWidth=1;
+ for(let i=0;i<15;i++){ctx.beginPath();ctx.moveTo(150,y+i*13);ctx.lineTo(850,y+i*13);ctx.stroke()}
+ ctx.fillStyle="#dbe5ed";ctx.font="bold 13px sans-serif";ctx.fillText(label,155,y+18);
+ // side rails
+ ctx.fillStyle="#9aabb6";ctx.fillRect(140,y,12,205);ctx.fillRect(848,y,12,205);
+}
+function drawPusher(y){
+ const gr=ctx.createLinearGradient(0,y-12,0,y+12);
+ gr.addColorStop(0,"#f1f4f5");gr.addColorStop(.35,"#879aa7");gr.addColorStop(.7,"#435968");gr.addColorStop(1,"#172b39");
+ ctx.fillStyle=gr;ctx.fillRect(155,y-9,690,19);
+ ctx.strokeStyle="#e8f0f5";ctx.lineWidth=2;ctx.strokeRect(155,y-9,690,19);
+ for(let x=170;x<840;x+=28){ctx.fillStyle="#ffffff35";ctx.fillRect(x,y-6,2,12)}
+}
+function drawMachine(){
+ ctx.clearRect(0,0,W,H);
+ const bg=ctx.createLinearGradient(0,0,W,H);
+ bg.addColorStop(0,"#30485a");bg.addColorStop(.5,"#172b3a");bg.addColorStop(1,"#07121d");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ // Cabinet frame
+ ctx.strokeStyle="#c6d6e2";ctx.lineWidth=12;ctx.strokeRect(95,35,810,585);
+ ctx.strokeStyle="#617989";ctx.lineWidth=5;ctx.strokeRect(108,48,784,560);
+ drawTray(75,"UPPER DECK");
+ drawTray(350,"LOWER DECK");
+ // divider and three bonus pockets
+ const div=ctx.createLinearGradient(0,290,0,345);
+ div.addColorStop(0,"#c4d1d9");div.addColorStop(.5,"#304655");div.addColorStop(1,"#b6c4cc");
+ ctx.fillStyle=div;ctx.fillRect(140,290,720,55);
+ pockets.forEach(p=>{
+  ctx.fillStyle="#080f18";ctx.beginPath();ctx.ellipse(p.x,317,31,17,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#e4b94b";ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle="#f8d76a";ctx.font="bold 10px sans-serif";ctx.textAlign="center";ctx.fillText("BONUS",p.x,320);
+ });
+ drawPusher(pusher.upper);
+ drawPusher(pusher.lower);
+ // coins and gold
+ coins.forEach(drawCoin);gold.forEach(drawGold);
+ // gold spawn glint
+ // gold event squirrel and panda
+ if(squirrel?.active){
+  ctx.save();ctx.translate(squirrel.x,squirrel.y);
+  ctx.font="45px serif";ctx.textAlign="center";ctx.fillText("🐿️",0,0);
+  ctx.font="12px sans-serif";ctx.fillStyle="white";ctx.fillText("🪙".repeat(squirrel.held),0,-36);
+  ctx.restore();
+ }
+ if(panda?.active){
+  ctx.save();ctx.translate(panda.x,panda.y);ctx.font="48px serif";ctx.textAlign="center";ctx.fillText("🐼",0,0);ctx.restore();
+ }
+ // panda door
+ ctx.fillStyle="#101c29";ctx.fillRect(790,48,70,48);
+ ctx.strokeStyle="#d3b46b";ctx.lineWidth=4;ctx.strokeRect(790,48,70,48);
+ ctx.fillStyle="#f4d477";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText("BONUS DOOR",825,43);
+ if(doorOpen>0){ctx.fillStyle="#b88a36";ctx.fillRect(790,48,doorOpen*70,48)}
+ // chute marker
+ const jy=deck===0?joystick.y:joystick.y;
+ ctx.strokeStyle="#ffe07b";ctx.lineWidth=3;
+ ctx.beginPath();ctx.arc(joystick.x,jy,19,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle="#ffe07b";ctx.beginPath();ctx.arc(joystick.x,jy,5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#fff";ctx.font="12px sans-serif";ctx.textAlign="center";
+ ctx.fillText("DROP",joystick.x,jy-27);
+ // Effects
+ effects.forEach(e=>{
+  ctx.globalAlpha=clamp(e.life,0,1);ctx.fillStyle=e.color;ctx.font="bold 23px sans-serif";ctx.textAlign="center";ctx.fillText(e.text,e.x,e.y-(1-e.life)*50);ctx.globalAlpha=1;
+ });
+}
+function updateEffects(dt){
+ effects.forEach(e=>{e.life-=dt*.8;e.y-=dt*20});
+ effects=effects.filter(e=>e.life>0);
+}
+function setDeck(d){
+ deck=d;
+ $("upperBtn").classList.toggle("active",d===0);
+ $("lowerBtn").classList.toggle("active",d===1);
+ joystick.y=d===0?150:430;
+ save();
+}
+function dropCoin(){
+ if(paused||!started||$("overlay").style.display==="flex")return;
+ const x=clamp(joystick.x,180,820);
+ const y=deck===0?clamp(joystick.y,105,245):clamp(joystick.y,380,515);
+ makeCoin(x,y,deck);
+}
+function moveAim(dx,dy){
+ const minY=deck===0?105:380,maxY=deck===0?245:515;
+ joystick.x=clamp(joystick.x+dx,180,820);
+ joystick.y=clamp(joystick.y+dy,minY,maxY);
+}
+function update(dt){
+ if(paused)return;
+ updatePusher(dt);
+ Engine.update(engine,dt*1000);
+ updateEvents(dt);
+ checkFallen();
+ updateEffects(dt);
+ goldTimer+=dt;
+ if(goldTimer>34&&Math.random()<.008){
+  goldTimer=0;makeGold(400+Math.random()*200,120,0);
+ }
+ // Rare gold appearance sparkle.
+ if(Math.random()<.0008&&!gold.length)makeGold(500,130,0);
+}
+function loop(now){
+ const dt=Math.min((now-last)/1000,.033);last=now;
+ if(!paused)update(dt);
+ drawMachine();
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+setupPhysics();
+updateMoney();
+function restoreCoins(){
+ for(const c of savedCoins){
+  const b=Bodies.circle(c.x,c.y,15,{restitution:.18,friction:.65,frictionAir:.012,density:.003,label:"coin"});
+  b.plugin={deck:c.deck||0,flip:c.flip||0,born:Date.now(),bonus:false};
+  World.add(world,b);coins.push(b);Body.setVelocity(b,{x:c.vx||0,y:c.vy||0});
+ }
+}
+if(hadSave)restoreCoins();
+function checkOrientation(){
+ const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches;
+ const portrait=innerHeight>innerWidth;
+ $("rotate").style.display=mobile&&portrait?"flex":"none";
+}
+addEventListener("resize",checkOrientation);addEventListener("orientationchange",checkOrientation);checkOrientation();
+// UI actions
+$("upperBtn").onclick=()=>setDeck(0);
+$("lowerBtn").onclick=()=>setDeck(1);
+$("pause").onclick=()=>{
+ if(!started)return;
+ paused=true;
+ showPanel(`<h1>Ⅱ 一時停止</h1>
+ <button id="resume" style="width:85%">ゲームに戻る</button>
+ <button id="home" style="width:85%;background:#9a6b35">最初の画面に戻る</button>`);
+ $("resume").onclick=()=>{hidePanel();paused=false};
+ $("home").onclick=()=>confirmHome();
+};
+function confirmHome(){
+ showPanel(`<h1>最初の画面に戻る</h1>
+ <p>同じブラウザなら保存されていますが、もし違うブラウザでも開きたいときはセーブコード発行を押してください。</p>
+ <button id="issue" style="width:85%">セーブコード発行</button>
+ <button id="homeNow" style="width:85%;background:#a36c35">最初の画面に戻る</button>
+ <button id="cancel" style="width:85%;background:#56697b">キャンセル</button>`);
+ $("issue").onclick=()=>{
+  const data={m:money,g:hasGift,s:skipRules,c:coins.map(c=>[Math.round(c.position.x),Math.round(c.position.y),c.plugin.deck])};
+  savingCode=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  showPanel(`<h1>セーブコード</h1><p>このコードを別のブラウザや機器に入力してください。</p><input id="codeBox" readonly value="${savingCode}"><button id="copy">コピー</button><button id="back">戻る</button>`);
+  $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(savingCode);toast("コピーしました")}catch(e){$("codeBox").select();document.execCommand("copy")}};
+  $("back").onclick=confirmHome;
+ };
+ $("homeNow").onclick=()=>{
+  save();hidePanel();started=false;paused=true;startFlow();
+ };
+ $("cancel").onclick=()=>{hidePanel();paused=false};
+}
+function importCode(){
+ const code=prompt("セーブコードを入力してください");
+ if(!code)return;
+ try{
+  const d=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+  money=d.m;hasGift=d.g;skipRules=d.s;
+  coins.forEach(c=>World.remove(world,c));coins=[];
+  (d.c||[]).forEach(a=>{
+   const b=Bodies.circle(a[0],a[1],15,{restitution:.18,friction:.65,frictionAir:.012,density:.003,label:"coin"});
+   b.plugin={deck:a[2]||0,flip:0,born:Date.now(),bonus:false};coins.push(b);World.add(world,b);
+  });
+  updateMoney();save();toast("引き継ぎました！");
+ }catch(e){alert("セーブコードが正しくありません")}
+}
+$("joystick").addEventListener("pointerdown",e=>{
+ if(paused)return;
+ e.preventDefault();$("joystick").setPointerCapture(e.pointerId);
+ joystick.active=true;joystick.pointer=e.pointerId;moveStick(e);
+});
+$("joystick").addEventListener("pointermove",e=>{
+ if(!joystick.active||e.pointerId!==joystick.pointer)return;
+ moveStick(e);
+});
+function moveStick(e){
+ const r=$("joystick").getBoundingClientRect();
+ const cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const dx=e.clientX-cx,dy=e.clientY-cy;
+ const max=36,len=Math.hypot(dx,dy)||1;
+ const sx=dx/len*Math.min(max,len),sy=dy/len*Math.min(max,len);
+ $("stick").style.left=(34+sx)+"px";$("stick").style.top=(34+sy)+"px";
+ moveAim(sx*.48,sy*.48);
+}
+function endStick(e){
+ if(e.pointerId!==joystick.pointer)return;
+ joystick.active=false;joystick.pointer=null;
+ $("stick").style.left="31px";$("stick").style.top="31px";
+}
+$("joystick").addEventListener("pointerup",endStick);
+$("joystick").addEventListener("pointercancel",endStick);
+// Touch device gets a fixed joystick. Buttons are kept outside the playfield input.
+if(matchMedia("(pointer:coarse)").matches){
+ $("joystick").style.display="block";
+ $("dropHint").textContent="画面をタップしてコイン投入";
+}
+canvas.addEventListener("pointerdown",e=>{
+ if(paused||!started)return;
+ if(e.target!==canvas)return;
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ const rect=canvas.getBoundingClientRect();
+ const px=(e.clientX-rect.left)/rect.width*W;
+ const py=(e.clientY-rect.top)/rect.height*H;
+ // Tap anywhere on the playfield to drop at the selected chute position.
+ dropCoin();
+});
+addEventListener("keydown",e=>{
+ if(e.key==="Escape"){if(!paused)$("pause").click();return}
+ if(paused)return;
+ const step=12;
+ if(e.key==="ArrowLeft"){e.preventDefault();moveAim(-step,0)}
+ if(e.key==="ArrowRight"){e.preventDefault();moveAim(step,0)}
+ if(e.key==="ArrowUp"){e.preventDefault();moveAim(0,-step)}
+ if(e.key==="ArrowDown"){e.preventDefault();moveAim(0,step)}
+ if(e.key==="Enter"){e.preventDefault();dropCoin()}
+});
+addEventListener("beforeunload",save);
+setInterval(()=>{if(!paused)save()},5000);
+// Start screen
+if(!hadSave){
+ giftScreen();
+}else{
+ updateMoney();
+ if(!started)startFlow();
+ else if(!skipRules)rulesScreen();
+ else {paused=false;started=true}
+}
+})();
+</script>
+</div>
+</body>
+</html>
