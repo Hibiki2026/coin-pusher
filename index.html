@@ -46,6 +46,7 @@ button:active{transform:scale(.96)}
 <div id="ui">
  <div id="money">所持金：¥30,000</div>
  <div id="top">
+  <button id="viewBtn" class="secondary">視点リセット</button>
   <button id="pauseBtn">Ⅱ 一時停止</button>
   <button id="resetBtn">リセット</button>
  </div>
@@ -57,9 +58,11 @@ button:active{transform:scale(.96)}
   <button class="move" id="rightBtn">▶</button>
  </div>
 </div>
+
 <div id="modal">
  <div id="modalBox"></div>
 </div>
+
 <script type="importmap">
 {
  "imports":{
@@ -68,6 +71,7 @@ button:active{transform:scale(.96)}
  }
 }
 </script>
+
 <script type="module">
 import * as THREE from "three";
 import * as CANNON from "cannon-es";
@@ -80,9 +84,9 @@ scene.fog=new THREE.Fog(0x172538,22,42);
 const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,100);
 let cameraAngle=.35,cameraHeight=0;
 function updateCamera(){
- const r=18;
- camera.position.set(Math.sin(cameraAngle)*r,9.2+cameraHeight,Math.cos(cameraAngle)*r);
- camera.lookAt(0,1.0,0);
+ const r=16.2;
+ camera.position.set(Math.sin(cameraAngle)*r,9.6+cameraHeight,Math.cos(cameraAngle)*r);
+ camera.lookAt(0,1.05,0);
 }
 updateCamera();
 
@@ -118,7 +122,7 @@ const mats={
  gold:new THREE.MeshStandardMaterial({color:0xd3a13b,metalness:.88,roughness:.22}),
  blue:new THREE.MeshStandardMaterial({color:0x2168a7,metalness:.6,roughness:.28}),
  red:new THREE.MeshStandardMaterial({color:0xb82f32,metalness:.5,roughness:.3}),
- glass:new THREE.MeshPhysicalMaterial({color:0x9bc9e8,transparent:true,opacity:.055,roughness:.12,depthWrite:false,side:THREE.DoubleSide}),
+ glass:new THREE.MeshPhysicalMaterial({color:0x9bc9e8,transparent:true,opacity:.10,roughness:.08,side:THREE.DoubleSide}),
  black:new THREE.MeshStandardMaterial({color:0x080e17,metalness:.25,roughness:.5}),
  white:new THREE.MeshStandardMaterial({color:0xe7edf3,metalness:.4,roughness:.35}),
 };
@@ -173,6 +177,27 @@ addPhysicsBox(0,1.55,-2.55,8.2,.35,4.7,mats.gold);
 // 手前の受け取りエリア
 addPhysicsBox(0,.95,2.0,8.2,.35,3.5,mats.steel);
 
+// 台の天面を独立して描画し、カメラから確実に見えるようにする
+const rearTopMaterial=new THREE.MeshStandardMaterial({
+ color:0xc9a85e,metalness:.42,roughness:.46,
+ emissive:0x241707,emissiveIntensity:.22,side:THREE.DoubleSide
+});
+const frontTopMaterial=new THREE.MeshStandardMaterial({
+ color:0xb8c5d0,metalness:.58,roughness:.38,
+ emissive:0x111c27,emissiveIntensity:.18,side:THREE.DoubleSide
+});
+function addVisibleTop(x,y,z,width,depth,material){
+ const top=new THREE.Mesh(new THREE.PlaneGeometry(width,depth),material);
+ top.rotation.x=-Math.PI/2;
+ top.position.set(x,y,z);
+ top.receiveShadow=true;
+ top.renderOrder=1;
+ scene.add(top);
+ return top;
+}
+addVisibleTop(0,1.728,-2.55,8.12,4.62,rearTopMaterial);
+addVisibleTop(0,1.128,2.0,8.12,3.42,frontTopMaterial);
+
 // 奥の押し出し台の側壁
 for(const x of [-4.1,4.1]){
  addPhysicsBox(x,1.9,-2.55,.18,.7,4.8,mats.steel);
@@ -187,14 +212,12 @@ addPhysicsBox(0,1.95,-4.9,8.2,.8,.2,mats.frame);
 addPhysicsBox(-4.08,1.1,.05,.16,.55,.35,mats.steel);
 addPhysicsBox(4.08,1.1,.05,.16,.55,.35,mats.steel);
 
-// 手前の投入口から奥へ向かう滑り台
 const rampAngle=-.16;
 const ramp=addPhysicsBox(0,1.52,4.65,1.35,.16,2.7,mats.steel,rampAngle);
 ramp.mesh.material=mats.steel;
 addPhysicsBox(-.75,1.62,4.7,.12,.3,2.7,mats.gold);
 addPhysicsBox(.75,1.62,4.7,.12,.3,2.7,mats.gold);
 
-// 支柱と透明ケース
 for(const x of [-4.65,4.65]){
  for(const z of [-4.9,4.8]){
   addVisualBox(x,2.2,z,.18,4.7,.18,mats.steel);
@@ -209,39 +232,6 @@ const backGlass=new THREE.Mesh(new THREE.BoxGeometry(9.2,4.2,.025),mats.glass);
 backGlass.position.set(0,2.1,-4.95);
 scene.add(backGlass);
 
-// 台の天面を明るく描画する補助レイヤー
-const boardTopMat=new THREE.MeshStandardMaterial({
- color:0xc6a45d,metalness:.38,roughness:.48,
- emissive:0x30200a,emissiveIntensity:.28,
- side:THREE.DoubleSide
-});
-const trayTopMat=new THREE.MeshStandardMaterial({
- color:0xaebdca,metalness:.52,roughness:.42,
- emissive:0x18232d,emissiveIntensity:.22,
- side:THREE.DoubleSide
-});
-function addBoardTop(x,y,z,w,d,material){
- const top=new THREE.Mesh(new THREE.PlaneGeometry(w,d),material);
- top.rotation.x=-Math.PI/2;
- top.position.set(x,y,z);
- top.receiveShadow=true;
- top.renderOrder=2;
- scene.add(top);
- return top;
-}
-addBoardTop(0,1.727,-2.55,8.12,4.62,boardTopMat);
-addBoardTop(0,1.127,2.0,8.12,3.42,trayTopMat);
-addVisualBox(0,1.76,-.18,8.12,.09,.12,mats.gold);
-addVisualBox(0,1.15,3.72,8.12,.10,.12,mats.steel);
-
-const edgeGlowMat=new THREE.MeshStandardMaterial({
- color:0x55caff,emissive:0x168bff,emissiveIntensity:1.5,
- metalness:.35,roughness:.3
-});
-for(const x of [-4.12,4.12]){
- addVisualBox(x,1.75,-2.55,.045,.045,4.65,edgeGlowMat);
- addVisualBox(x,1.15,2.0,.045,.045,3.45,edgeGlowMat);
-}
 for(const x of [-4.35,4.35]){
  const glow=new THREE.Mesh(
   new THREE.BoxGeometry(.06,3.8,.06),
@@ -257,17 +247,20 @@ function makeCoinTexture(){
  canvas.width=512;
  canvas.height=512;
  const ctx=canvas.getContext("2d");
+
  const grad=ctx.createRadialGradient(180,140,10,256,256,290);
  grad.addColorStop(0,"#f3f5f4");
  grad.addColorStop(.55,"#c5c9c7");
  grad.addColorStop(1,"#858c8b");
  ctx.fillStyle=grad;
  ctx.fillRect(0,0,512,512);
+
  ctx.strokeStyle="#858b88";
  ctx.lineWidth=5;
  ctx.beginPath();
  ctx.arc(256,256,220,0,Math.PI*2);
  ctx.stroke();
+
  ctx.strokeStyle="#f6f6f1";
  ctx.lineWidth=3;
  ctx.beginPath();
@@ -291,6 +284,7 @@ function makeCoinTexture(){
  flower(256,250,85);
  flower(160,330,28);
  flower(350,330,28);
+
  ctx.fillStyle="#5d6662";
  ctx.font="bold 48px serif";
  ctx.textAlign="center";
@@ -300,6 +294,7 @@ function makeCoinTexture(){
  ctx.font="25px serif";
  ctx.fillText("平成",90,255);
  ctx.fillText("100",420,255);
+
  return new THREE.CanvasTexture(canvas);
 }
 const coinTexture=makeCoinTexture();
@@ -321,6 +316,7 @@ function createCoin(x,y,z,rotation=0){
  mesh.rotation.y=rotation;
  mesh.castShadow=true;
  mesh.receiveShadow=true;
+
  const back=new THREE.Mesh(
   new THREE.CircleGeometry(.35,48),
   coinBackMat
@@ -353,6 +349,7 @@ function createCoin(x,y,z,rotation=0){
  body.quaternion.setFromEuler(0,rotation,0);
  body.material=new CANNON.Material({friction:.58,restitution:.1});
  world.addBody(body);
+
  scene.add(mesh);
  const coin={mesh,body,bonus:false};
  coinObjects.push(coin);
@@ -371,7 +368,6 @@ function clearCoins(){
 /* 初期コイン50枚 */
 function createInitialCoins(){
  clearCoins();
- // 奥の押し出しエリア：40枚
  const rows=5,cols=8;
  for(let row=0;row<rows;row++){
   for(let col=0;col<cols;col++){
@@ -381,7 +377,6 @@ function createInitialCoins(){
    createCoin(x,y,z,Math.random()*Math.PI);
   }
  }
- // 手前の受け取りエリア：10枚
  for(let i=0;i<10;i++){
   const x=-2.8+(i%5)*1.25;
   const z=1.05+Math.floor(i/5)*.75;
@@ -438,6 +433,7 @@ function removeGoldBar(bar){
 const chuteMarker=new THREE.Mesh(new THREE.BoxGeometry(.8,.12,.45),mats.red);
 chuteMarker.position.set(0,1.95,5.55);
 scene.add(chuteMarker);
+
 function moveChute(amount){
  chuteX=THREE.MathUtils.clamp(chuteX+amount,-.45,.45);
 }
@@ -457,6 +453,7 @@ function dropCoin(){
 $("leftBtn").onclick=()=>moveChute(-.15);
 $("rightBtn").onclick=()=>moveChute(.15);
 $("dropBtn").onclick=dropCoin;
+
 window.addEventListener("keydown",e=>{
  if(e.key==="ArrowLeft"){moveChute(-.12);e.preventDefault()}
  if(e.key==="ArrowRight"){moveChute(.12);e.preventDefault()}
@@ -465,6 +462,7 @@ window.addEventListener("keydown",e=>{
 
 /* 視点操作 */
 renderer.domElement.addEventListener("pointerdown",e=>{
+ if(e.target!==renderer.domElement)return;
  cameraDragging=true;
  lastPointer={x:e.clientX,y:e.clientY};
  renderer.domElement.setPointerCapture(e.pointerId);
@@ -480,7 +478,7 @@ renderer.domElement.addEventListener("pointermove",e=>{
 });
 renderer.domElement.addEventListener("pointerup",()=>cameraDragging=false);
 renderer.domElement.addEventListener("pointercancel",()=>cameraDragging=false);
-$("view").onclick=()=>{
+$("viewBtn").onclick=()=>{
  cameraAngle=.35;cameraHeight=0;updateCamera();
 };
 
@@ -562,7 +560,7 @@ function checkBonuses(){
   for(const p of pockets){
    const dx=c.body.position.x-p.x;
    const dz=c.body.position.z-p.z;
-   if(Math.hypot(dx,dz)<.38&&c.body.position.y<2.4){
+   if(Math.hypot(dx,dz)<.38 && c.body.position.y<2.4){
     c.bonus=true;
     roulette();
     break;
@@ -795,6 +793,9 @@ function resetGame(){
  for(const h of helpers)scene.remove(h.mesh);
  helpers.length=0;
  for(const b of [...goldBars])removeGoldBar(b);
+ for(const h of [...helpers]){
+  if(h.body)world.removeBody(h.body);
+ }
  createInitialCoins();
  updateMoney();
  paused=false;
