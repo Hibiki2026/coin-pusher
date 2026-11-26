@@ -7,59 +7,59 @@
 <title>3D COIN PUSHER</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101722;color:white;font-family:Arial,"Noto Sans JP",sans-serif}
+body{margin:0;overflow:hidden;background:#101b2a;color:white;font-family:Arial,"Noto Sans JP",sans-serif}
 canvas{display:block}
-#ui{position:fixed;inset:0;pointer-events:none}
-.panel{pointer-events:auto;background:#101722dd;border:1px solid #ffffff30;border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px)}
-#money{position:absolute;top:12px;left:12px;font-size:20px;font-weight:bold}
-#topButtons{position:absolute;right:12px;top:12px;display:flex;gap:8px}
-button{pointer-events:auto;border:0;border-radius:10px;padding:12px 17px;font-weight:bold;font-size:15px;color:white;background:#2678d8;cursor:pointer}
+button{border:0;border-radius:11px;padding:12px 16px;font-size:15px;font-weight:bold;color:white;background:#2879d2;cursor:pointer}
 button:active{transform:scale(.96)}
-#resetBtn{background:#bd3b3b}
-#controls{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
-#dropBtn{background:#e49b20;color:#171717;font-size:18px;padding:16px 25px}
-.moveBtn{background:#344b66;font-size:22px;min-width:52px}
-#message{position:absolute;top:75px;left:50%;transform:translateX(-50%);font-size:14px;color:#fff;background:#101722bb;padding:8px 15px;border-radius:20px;text-align:center}
-#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
-#modalBox{background:#202b3b;border:1px solid #ffffff33;border-radius:18px;padding:25px;max-width:360px;width:100%;text-align:center;box-shadow:0 15px 50px #0009}
+#ui{position:fixed;inset:0;pointer-events:none}
+#money{position:absolute;top:12px;left:12px;background:#101722dd;border:1px solid #ffffff35;border-radius:12px;padding:11px 15px;font-size:20px;font-weight:bold}
+#top{position:absolute;right:12px;top:12px;display:flex;gap:7px;pointer-events:auto}
+#pauseBtn{background:#52677f}
+#resetBtn{background:#c33b3b}
+#message{position:absolute;top:72px;left:50%;transform:translateX(-50%);background:#101722dd;border-radius:20px;padding:9px 16px;font-size:13px;white-space:nowrap;text-align:center}
+#controls{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:9px;align-items:center;pointer-events:auto}
+.move{background:#344c69;font-size:22px;min-width:54px}
+#dropBtn{background:#e9a326;color:#211600;font-size:17px;padding:15px 23px}
+#help{position:absolute;bottom:82px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;text-shadow:0 2px 5px black}
+#modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20;padding:18px;pointer-events:auto}
+#modalBox{background:#202c3d;border:1px solid #ffffff35;border-radius:18px;padding:24px;max-width:390px;width:100%;text-align:center;max-height:88vh;overflow:auto;box-shadow:0 15px 50px #0009}
 #modalBox h2{margin-top:0}
-#modalBox p{line-height:1.7;color:#d6dfeb}
-#modalBox .actions{display:flex;gap:10px;justify-content:center;margin-top:20px}
-#cancelBtn{background:#526174}
-#confirmBtn{background:#c63838}
-#help{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);font-size:12px;color:#dce5f1;text-align:center;white-space:nowrap;text-shadow:0 2px 4px black}
-@media(orientation:portrait) and (max-width:700px){
- #message{top:65px}
- #controls{bottom:12px}
- #help{bottom:85px}
+#modalBox p{line-height:1.8;color:#dce5ef;font-size:14px}
+.actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.secondary{background:#526174}
+.danger{background:#c63838}
+.gold{background:#df9d20;color:#241700}
+#modalBox input{width:100%;padding:12px;border-radius:8px;border:1px solid #8999aa;background:#101722;color:white;font-size:15px;margin:8px 0}
+.check{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;margin-top:15px}
+.check input{width:auto}
+.hidden{display:none!important}
+@media(max-width:600px){
+ #money{font-size:15px;padding:9px}
+ #top button{font-size:12px;padding:9px}
+ #dropBtn{font-size:14px;padding:13px 16px}
+ #message{top:62px;font-size:11px}
+ #help{font-size:10px}
 }
 </style>
 </head>
 <body>
 <div id="ui">
- <div id="money" class="panel">所持金：¥30,000</div>
- <div id="topButtons">
-  <button id="viewBtn">視点リセット</button>
+ <div id="money">所持金：¥30,000</div>
+ <div id="top">
+  <button id="pauseBtn">Ⅱ 一時停止</button>
   <button id="resetBtn">リセット</button>
  </div>
- <div id="message">画面をドラッグ：視点変更 ／ 矢印キー：投入口移動</div>
- <div id="help">100円玉を投入してプッシャーを動かそう！</div>
+ <div id="message">手前からコインを投入して奥へ転がそう！</div>
+ <div id="help">ドラッグ：視点変更　／　← →：投入口移動　／　Enter：投入</div>
  <div id="controls">
-  <button class="moveBtn" id="leftBtn">◀</button>
+  <button class="move" id="leftBtn">◀</button>
   <button id="dropBtn">100円投入</button>
-  <button class="moveBtn" id="rightBtn">▶</button>
+  <button class="move" id="rightBtn">▶</button>
  </div>
 </div>
 
 <div id="modal">
- <div id="modalBox">
-  <h2 id="modalTitle">本当にリセットしますか？</h2>
-  <p id="modalText">所持金・台の上のコイン・ゲームの進行状況がすべて初期状態に戻ります。<br>この操作は取り消せません。</p>
-  <div class="actions">
-   <button id="cancelBtn">キャンセル</button>
-   <button id="confirmBtn">リセットする</button>
-  </div>
- </div>
+ <div id="modalBox"></div>
 </div>
 
 <script type="importmap">
@@ -75,287 +75,396 @@ button:active{transform:scale(.96)}
 import * as THREE from "three";
 import * as CANNON from "cannon-es";
 
-/* =========================
+/* =====================================
    基本設定
-========================= */
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x172333);
-scene.fog = new THREE.Fog(0x172333,18,35);
+===================================== */
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x172538);
+scene.fog=new THREE.Fog(0x172538,22,42);
 
-const camera = new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);
-camera.position.set(10,10,13);
-camera.lookAt(0,2,0);
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,100);
+let cameraAngle=.35,cameraHeight=0;
+function updateCamera(){
+ const r=17;
+ camera.position.set(Math.sin(cameraAngle)*r,8+cameraHeight,Math.cos(cameraAngle)*r);
+ camera.lookAt(0,1.3,0);
+}
+updateCamera();
 
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.2;
+renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
 
-const world = new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});
 world.broadphase=new CANNON.SAPBroadphase(world);
+world.solver.iterations=14;
 world.allowSleep=true;
-world.solver.iterations=12;
-world.defaultContactMaterial.friction=.45;
+world.defaultContactMaterial.friction=.48;
 world.defaultContactMaterial.restitution=.08;
 
-scene.add(new THREE.HemisphereLight(0xcce5ff,0x49331d,2));
-
-const light=new THREE.DirectionalLight(0xffffff,2.5);
-light.position.set(5,12,8);
-light.castShadow=true;
-light.shadow.mapSize.set(2048,2048);
-scene.add(light);
-
-const fill=new THREE.PointLight(0x68aaff,35,25);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x49331d,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.4);
+sun.position.set(5,13,8);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+scene.add(sun);
+const fill=new THREE.PointLight(0x65baff,35,28);
 fill.position.set(-5,7,-3);
 scene.add(fill);
 
-const materials={
- gold:new THREE.MeshStandardMaterial({color:0xd8a52c,metalness:.88,roughness:.23}),
- silver:new THREE.MeshStandardMaterial({color:0xb9c2ce,metalness:.92,roughness:.22}),
- dark:new THREE.MeshStandardMaterial({color:0x172638,metalness:.55,roughness:.3}),
- glass:new THREE.MeshPhysicalMaterial({color:0x9bc9e8,transparent:true,opacity:.12,roughness:.08,metalness:.1,side:THREE.DoubleSide}),
- red:new THREE.MeshStandardMaterial({color:0xb42c2c,metalness:.45,roughness:.35}),
- blue:new THREE.MeshStandardMaterial({color:0x2375bd,metalness:.55,roughness:.28}),
- white:new THREE.MeshStandardMaterial({color:0xe8edf2,metalness:.35,roughness:.35})
+const mats={
+ frame:new THREE.MeshStandardMaterial({color:0x142438,metalness:.65,roughness:.3}),
+ steel:new THREE.MeshStandardMaterial({color:0xbac6d2,metalness:.9,roughness:.22}),
+ gold:new THREE.MeshStandardMaterial({color:0xd3a13b,metalness:.88,roughness:.22}),
+ blue:new THREE.MeshStandardMaterial({color:0x2168a7,metalness:.6,roughness:.28}),
+ red:new THREE.MeshStandardMaterial({color:0xb82f32,metalness:.5,roughness:.3}),
+ glass:new THREE.MeshPhysicalMaterial({color:0x9bc9e8,transparent:true,opacity:.10,roughness:.08,side:THREE.DoubleSide}),
+ black:new THREE.MeshStandardMaterial({color:0x080e17,metalness:.25,roughness:.5}),
+ white:new THREE.MeshStandardMaterial({color:0xe7edf3,metalness:.4,roughness:.35}),
 };
-
-const coinGeometry=new THREE.CylinderGeometry(.38,.38,.085,48,1);
-const coinEdgeGeometry=new THREE.CylinderGeometry(.383,.383,.085,48,1,true);
-
-/* =========================
-   物理オブジェクト
-========================= */
 const coinObjects=[];
-const staticBodies=[];
+const helpers=[];
 let money=30000;
 let chuteX=0;
+let paused=false;
 let pusherPhase=0;
-let pusherMeshes=[];
-let pusherBodies=[];
-let dragging=false;
-let previousPointer={x:0,y:0};
-let cameraAngle=0;
-let cameraHeight=0;
+let cameraDragging=false;
+let lastPointer={x:0,y:0};
+let messageTimer;
+let bonusCooldown=new WeakMap();
+let squirrelTrips=0;
 
-function addBox(x,y,z,sx,sy,sz,material,physics=true,mass=0){
- const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- scene.add(mesh);
- if(physics){
-  const body=new CANNON.Body({mass,shape:new CANNON.Box(new CANNON.Vec3(sx/2,sy/2,sz/2)),position:new CANNON.Vec3(x,y,z)});
-  body.material=new CANNON.Material({friction:.5,restitution:.05});
-  world.addBody(body);
-  if(mass===0)staticBodies.push(body);
-  return {mesh,body};
- }
- return {mesh,body:null};
-}
-
-function addStaticBox(x,y,z,sx,sy,sz,material){
- return addBox(x,y,z,sx,sy,sz,material,true,0);
-}
-
-/* =========================
-   筐体・台
-========================= */
-const cabinet=new THREE.Group();
-scene.add(cabinet);
-
-function visualBox(x,y,z,sx,sy,sz,mat){
- const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);
+/* =====================================
+   物理・描画の共通関数
+===================================== */
+function addVisualBox(x,y,z,sx,sy,sz,material,parent=scene){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
  m.position.set(x,y,z);
  m.castShadow=true;
  m.receiveShadow=true;
- cabinet.add(m);
+ parent.add(m);
+ return m;
+}
+function addPhysicsBox(x,y,z,sx,sy,sz,material,rotationX=0){
+ const mesh=addVisualBox(x,y,z,sx,sy,sz,material);
+ mesh.rotation.x=rotationX;
+ const body=new CANNON.Body({
+  mass:0,
+  shape:new CANNON.Box(new CANNON.Vec3(sx/2,sy/2,sz/2)),
+  position:new CANNON.Vec3(x,y,z)
+ });
+ body.quaternion.setFromEuler(rotationX,0,0);
+ world.addBody(body);
+ return {mesh,body};
+}
+function addCylinderVisual(x,y,z,r,h,material){
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,40),material);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ scene.add(m);
  return m;
 }
 
+/* =====================================
+   筐体
+===================================== */
 // 土台
-visualBox(0,-.15,0,9.6,.5,9.2,materials.dark);
+addVisualBox(0,-.3,0,10,.6,10,mats.frame);
 
-// 下段プレイ台
-addStaticBox(0,.55,0,8.3,.35,7.5,materials.gold);
+// 台全体の床下
+addVisualBox(0,-.65,0,9.7,.15,9.7,mats.blue);
 
-// 上段プレイ台
-addStaticBox(0,3.35,-.35,8.3,.35,6.7,materials.gold);
+// 奥の高い押し出しエリア
+// 奥側は低い台より少し高く、前端から手前へ落ちる
+addPhysicsBox(0,1.55,-2.55,8.2,.35,4.7,mats.gold);
 
-// 台の縁
-for(const y of [.85,3.65]){
- addStaticBox(-4.15,y,0,.18,.45,7.7,materials.silver);
- addStaticBox(4.15,y,0,.18,.45,7.7,materials.silver);
- addStaticBox(0,y,3.8,8.4,.35,.18,materials.silver);
- addStaticBox(0,y,-3.8,8.4,.35,.18,materials.silver);
+// 手前の受け取りエリア
+addPhysicsBox(0,.95,2.0,8.2,.35,3.5,mats.steel);
+
+// 奥の押し出し台の側壁
+for(const x of [-4.1,4.1]){
+ addPhysicsBox(x,1.9,-2.55,.18,.7,4.8,mats.steel);
 }
+// 手前エリアの側壁
+for(const x of [-4.1,4.1]){
+ addPhysicsBox(x,1.25,2.0,.18,.65,3.6,mats.steel);
+}
+// 手前の受け取り口の壁は中央を開ける
+addPhysicsBox(-2.75,1.3,3.75,2.7,.6,.18,mats.steel);
+addPhysicsBox(2.75,1.3,3.75,2.7,.6,.18,mats.steel);
 
-// 下段の奥壁
-addStaticBox(0,1.15,-3.7,8.2,.65,.2,materials.dark);
+// 奥の壁
+addPhysicsBox(0,1.95,-4.9,8.2,.8,.2,mats.frame);
 
-// 上段奥壁
-addStaticBox(0,3.95,-3.65,8.2,.65,.2,materials.dark);
+// 奥台と手前台をつなぐ落下エリアの側面ガイド
+addPhysicsBox(-4.08,1.1,.05,.16,.55,.35,mats.steel);
+addPhysicsBox(4.08,1.1,.05,.16,.55,.35,mats.steel);
 
-// 支柱
-for(const x of [-4.55,4.55]){
- for(const z of [-4.25,4.25]){
-  visualBox(x,2,z,.18,4.5,.18,materials.silver);
+// 投入口から奥へ向かう滑り台
+// 手前の外側から奥へ上がる傾斜
+const rampAngle=-.16;
+const ramp=addPhysicsBox(0,1.52,4.65,1.35,.16,2.7,mats.steel,rampAngle);
+ramp.mesh.material=mats.steel;
+
+// 投入口のガイド
+addPhysicsBox(-.75,1.62,4.7,.12,.3,2.7,mats.gold);
+addPhysicsBox(.75,1.62,4.7,.12,.3,2.7,mats.gold);
+
+// 支柱と透明ケース
+for(const x of [-4.65,4.65]){
+ for(const z of [-4.9,4.8]){
+  addVisualBox(x,2.2,z,.18,4.7,.18,mats.steel);
  }
 }
-
-// 透明ケース
-const glassMat=materials.glass;
-function glassPanel(x,y,z,sx,sy,sz){
- const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),glassMat);
- m.position.set(x,y,z);
- scene.add(m);
+for(const x of [-4.62,4.62]){
+ const glass=new THREE.Mesh(new THREE.BoxGeometry(.025,4.2,9.5),mats.glass);
+ glass.position.set(x,2.1,0);
+ scene.add(glass);
 }
-glassPanel(-4.55,2.2,0,.035,4.2,8.5);
-glassPanel(4.55,2.2,0,.035,4.2,8.5);
-glassPanel(0,2.2,-4.25,9.1,4.2,.035);
+const backGlass=new THREE.Mesh(new THREE.BoxGeometry(9.2,4.2,.025),mats.glass);
+backGlass.position.set(0,2.1,-4.95);
+scene.add(backGlass);
 
-// 下部の装飾
-visualBox(0,-.5,0,9.7,.25,9.3,materials.blue);
-
-// 照明ライン
-for(const x of [-4.3,4.3]){
- const bar=new THREE.Mesh(
+// 照明
+for(const x of [-4.35,4.35]){
+ const glow=new THREE.Mesh(
   new THREE.BoxGeometry(.06,3.8,.06),
-  new THREE.MeshStandardMaterial({color:0x62caff,emissive:0x168bff,emissiveIntensity:2})
+  new THREE.MeshStandardMaterial({color:0x61caff,emissive:0x168bff,emissiveIntensity:2})
  );
- bar.position.set(x,2,4.1);
- scene.add(bar);
+ glow.position.set(x,2.1,4.3);
+ scene.add(glow);
 }
 
-/* =========================
-   プッシャー
-========================= */
-function makePusher(y){
- const group=new THREE.Group();
- scene.add(group);
- const plate=new THREE.Mesh(new THREE.BoxGeometry(7.5,.22,1.15),materials.silver);
- plate.position.y=y;
- plate.castShadow=true;
- plate.receiveShadow=true;
- group.add(plate);
+/* =====================================
+   100円玉の模様
+===================================== */
+function makeCoinTexture(){
+ const canvas=document.createElement("canvas");
+ canvas.width=512;
+ canvas.height=512;
+ const ctx=canvas.getContext("2d");
 
- const front=new THREE.Mesh(new THREE.BoxGeometry(7.5,.13,.12),materials.gold);
- front.position.set(0,y+.13,.52);
- group.add(front);
+ const grad=ctx.createRadialGradient(180,140,10,256,256,290);
+ grad.addColorStop(0,"#f3f5f4");
+ grad.addColorStop(.55,"#c5c9c7");
+ grad.addColorStop(1,"#858c8b");
+ ctx.fillStyle=grad;
+ ctx.fillRect(0,0,512,512);
 
- const body=new CANNON.Body({
-  mass:0,
-  type:CANNON.Body.KINEMATIC,
-  shape:new CANNON.Box(new CANNON.Vec3(3.75,.11,.575)),
-  position:new CANNON.Vec3(0,y,0)
- });
- world.addBody(body);
- pusherMeshes.push(group);
- pusherBodies.push(body);
- return {group,body};
+ ctx.strokeStyle="#858b88";
+ ctx.lineWidth=5;
+ ctx.beginPath();
+ ctx.arc(256,256,220,0,Math.PI*2);
+ ctx.stroke();
+
+ ctx.strokeStyle="#f6f6f1";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.arc(256,256,207,0,Math.PI*2);
+ ctx.stroke();
+
+ // 桜の花
+ function flower(x,y,r){
+  ctx.fillStyle="#e4e6df";
+  ctx.strokeStyle="#777f7a";
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  for(let i=0;i<5;i++){
+   const a=i*Math.PI*2/5-Math.PI/2;
+   const px=x+Math.cos(a)*r;
+   const py=y+Math.sin(a)*r;
+   ctx.lineTo(px,py);
+   ctx.quadraticCurveTo(x+Math.cos(a+.35)*r*.75,y+Math.sin(a+.35)*r*.75,x+Math.cos(a+.65)*r*.4,y+Math.sin(a+.65)*r*.4);
+  }
+  ctx.closePath();ctx.fill();ctx.stroke();
+ }
+ flower(256,250,85);
+ flower(160,330,28);
+ flower(350,330,28);
+
+ ctx.fillStyle="#5d6662";
+ ctx.font="bold 48px serif";
+ ctx.textAlign="center";
+ ctx.fillText("日本国",256,95);
+ ctx.font="bold 42px serif";
+ ctx.fillText("百円",256,445);
+ ctx.font="25px serif";
+ ctx.fillText("平成",90,255);
+ ctx.fillText("100",420,255);
+
+ return new THREE.CanvasTexture(canvas);
 }
+const coinTexture=makeCoinTexture();
+const coinFaceMat=new THREE.MeshStandardMaterial({
+ map:coinTexture,metalness:.82,roughness:.24
+});
+const coinBackMat=new THREE.MeshStandardMaterial({
+ color:0xbfc5c2,metalness:.9,roughness:.25
+});
+const coinSideMat=new THREE.MeshStandardMaterial({
+ color:0xa5aaa8,metalness:.95,roughness:.2
+});
+const coinGeometry=new THREE.CylinderGeometry(.38,.38,.085,64,1);
+const coinMaterials=[
+ coinSideMat,coinSideMat,coinFaceMat
+];
 
-const upperPusher=makePusher(3.8);
-const lowerPusher=makePusher(1.0);
-
-/* =========================
-   100円玉
-========================= */
 function createCoin(x,y,z,rotation=0){
- const group=new THREE.Group();
+ const mesh=new THREE.Mesh(coinGeometry,coinMaterials);
+ mesh.position.set(x,y,z);
+ mesh.rotation.y=rotation;
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
 
- const face=new THREE.Mesh(coinGeometry,materials.silver);
- face.castShadow=true;
- face.receiveShadow=true;
- group.add(face);
-
- // 外周の金属リング
- const edge=new THREE.Mesh(coinEdgeGeometry,materials.gold);
- group.add(edge);
-
- // 中央の桜をイメージした模様
- const flowerMat=new THREE.MeshStandardMaterial({color:0xd9a34b,metalness:.85,roughness:.25});
- const center=new THREE.Mesh(new THREE.CircleGeometry(.19,32),flowerMat);
- center.rotation.x=-Math.PI/2;
- center.position.y=.044;
- group.add(center);
-
- const ring=new THREE.Mesh(
-  new THREE.TorusGeometry(.27,.018,8,48),
-  materials.gold
+ // 裏面にも模様
+ const back=new THREE.Mesh(
+  new THREE.CircleGeometry(.35,48),
+  coinBackMat
  );
- ring.rotation.x=Math.PI/2;
- ring.position.y=.047;
- group.add(ring);
+ back.rotation.x=Math.PI/2;
+ back.position.y=-.044;
+ mesh.add(back);
+
+ // 外周の細かい刻み
+ for(let i=0;i<48;i++){
+  const a=i*Math.PI*2/48;
+  const ridge=new THREE.Mesh(
+   new THREE.BoxGeometry(.018,.075,.025),
+   mats.steel
+  );
+  ridge.position.set(Math.cos(a)*.382,0,Math.sin(a)*.382);
+  ridge.rotation.y=-a;
+  mesh.add(ridge);
+ }
 
  const body=new CANNON.Body({
   mass:.22,
   shape:new CANNON.Cylinder(.38,.38,.085,32),
   position:new CANNON.Vec3(x,y,z),
-  linearDamping:.28,
-  angularDamping:.42,
+  linearDamping:.2,
+  angularDamping:.35,
   allowSleep:true,
   sleepSpeedLimit:.12,
   sleepTimeLimit:1
  });
  body.quaternion.setFromEuler(0,rotation,0);
- body.material=new CANNON.Material({friction:.55,restitution:.12});
+ body.material=new CANNON.Material({friction:.58,restitution:.1});
  world.addBody(body);
 
- group.position.set(x,y,z);
- group.rotation.y=rotation;
- scene.add(group);
-
- coinObjects.push({mesh:group,body});
- return {mesh:group,body};
+ scene.add(mesh);
+ const coin={mesh,body,bonus:false};
+ coinObjects.push(coin);
+ return coin;
+}
+function removeCoin(coin){
+ world.removeBody(coin.body);
+ scene.remove(coin.mesh);
+ const i=coinObjects.indexOf(coin);
+ if(i>=0)coinObjects.splice(i,1);
+}
+function clearCoins(){
+ for(const c of [...coinObjects])removeCoin(c);
 }
 
-function removeAllCoins(){
- for(const c of coinObjects){
-  world.removeBody(c.body);
-  scene.remove(c.mesh);
-  c.mesh.traverse(o=>{
-   if(o.geometry && o.geometry!==coinGeometry && o.geometry!==coinEdgeGeometry)o.geometry.dispose();
-  });
- }
- coinObjects.length=0;
-}
-
-// 初期配置：合計50枚
+/* =====================================
+   初期コイン50枚
+===================================== */
 function createInitialCoins(){
- removeAllCoins();
+ clearCoins();
 
- // 上段：30枚
- const upper=[
-  [-2.8,-2.7],[-2.0,-2.8],[-1.2,-2.7],[-.4,-2.8],[.4,-2.7],[1.2,-2.8],[2,-2.7],[2.8,-2.8],
-  [-3,-1.9],[-2.2,-1.9],[-1.4,-1.9],[-.6,-1.9],[.2,-1.9],[1,-1.9],[1.8,-1.9],[2.6,-1.9],
-  [-2.8,-1.1],[-2,-1.1],[-1.2,-1.1],[-.4,-1.1],[.4,-1.1],[1.2,-1.1],[2,-1.1],[2.8,-1.1],
-  [-2.4,-.3],[-1.6,-.3],[-.8,-.3],[0,-.3],[.8,-.3],[1.6,-.3]
- ];
- upper.forEach((p,i)=>{
-  const offset=(i%3)*.11;
-  createCoin(p[0],3.65+offset,p[1],i*.17);
- });
+ // 奥の押し出しエリア：40枚
+ const rows=5,cols=8;
+ for(let row=0;row<rows;row++){
+  for(let col=0;col<cols;col++){
+   const x=-2.85+col*.82+(row%2)*.12;
+   const z=-4.05+row*.78;
+   const y=1.77+(col%3)*.015;
+   createCoin(x,y,z,Math.random()*Math.PI);
+  }
+ }
 
- // 下段：20枚
- const lower=[
-  [-2.8,-2.7],[-2,-2.7],[-1.2,-2.7],[-.4,-2.7],[.4,-2.7],[1.2,-2.7],[2,-2.7],[2.8,-2.7],
-  [-2.8,-1.9],[-2,-1.9],[-1.2,-1.9],[-.4,-1.9],[.4,-1.9],[1.2,-1.9],[2,-1.9],[2.8,-1.9],
-  [-2.4,-1.1],[-1.6,-1.1],[-.8,-1.1],[0,-1.1]
- ];
- lower.forEach((p,i)=>{
-  createCoin(p[0],.85+(i%3)*.11,p[1],i*.23);
- });
+ // 手前の受け取りエリア：10枚
+ for(let i=0;i<10;i++){
+  const x=-2.8+(i%5)*1.25;
+  const z=1.05+Math.floor(i/5)*.75;
+  createCoin(x,1.17,z,Math.random()*Math.PI);
+ }
 }
 
-/* =========================
-   投入口・投入コイン
-========================= */
+/* =====================================
+   プッシャー
+===================================== */
+const pusherGroup=new THREE.Group();
+scene.add(pusherGroup);
+const pusherPlate=addVisualBox(0,0,0,7.5,.22,1.05,mats.steel,pusherGroup);
+pusherPlate.position.y=1.92;
+const pusherFront=addVisualBox(0,0,0,7.5,.13,.12,mats.gold,pusherGroup);
+pusherFront.position.set(0,2.08,.48);
+
+const pusherBody=new CANNON.Body({
+ mass:0,
+ type:CANNON.Body.KINEMATIC,
+ shape:new CANNON.Box(new CANNON.Vec3(3.75,.11,.525)),
+ position:new CANNON.Vec3(0,1.92,-1.45)
+});
+world.addBody(pusherBody);
+
+/* =====================================
+   ボーナスポケット
+===================================== */
+const pockets=[];
+for(const x of [-2.7,0,2.7]){
+ const ring=new THREE.Mesh(
+  new THREE.TorusGeometry(.42,.09,12,48),
+  new THREE.MeshStandardMaterial({color:0xf2bd35,metalness:.7,roughness:.25,emissive:0x4c2600})
+ );
+ ring.position.set(x,1.76,-4.35);
+ ring.rotation.x=Math.PI/2;
+ scene.add(ring);
+ pockets.push({x,z:-4.35,mesh:ring});
+}
+
+/* =====================================
+   金塊
+===================================== */
+const goldBars=[];
+function createGoldBar(){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(.65,.2,.32),mats.gold);
+ mesh.position.set((Math.random()-.5)*5,1.95,-2.2+Math.random()*1.5);
+ mesh.rotation.y=Math.random()*Math.PI;
+ mesh.castShadow=true;
+ scene.add(mesh);
+ goldBars.push(mesh);
+ showMessage("金塊が出現！");
+}
+function removeGoldBar(bar){
+ scene.remove(bar);
+ const i=goldBars.indexOf(bar);
+ if(i>=0)goldBars.splice(i,1);
+}
+
+/* =====================================
+   投入口・コイン投入
+===================================== */
+const chuteMarker=new THREE.Mesh(
+ new THREE.BoxGeometry(.8,.12,.45),
+ mats.red
+);
+chuteMarker.position.set(0,1.95,5.55);
+scene.add(chuteMarker);
+
+function moveChute(amount){
+ chuteX=THREE.MathUtils.clamp(chuteX+amount,-.45,.45);
+}
 function dropCoin(){
+ if(paused)return;
  if(money<100){
   showMessage("所持金が足りません！");
   return;
@@ -363,199 +472,444 @@ function dropCoin(){
  money-=100;
  updateMoney();
 
- const coin=createCoin(chuteX,5.2,-3.25,Math.random()*Math.PI);
- coin.body.velocity.set(0,-1,1.2);
- coin.body.angularVelocity.set(0,0,0);
+ const c=createCoin(chuteX,2.15,5.5,Math.random()*Math.PI);
+ c.body.velocity.set(0,-.2,-3.2);
+ c.body.angularVelocity.set(0,0,0);
  showMessage("100円玉を投入！");
 }
-
-function updateMoney(){
- document.getElementById("money").textContent="所持金：¥"+money.toLocaleString("ja-JP");
-}
-
-/* =========================
-   操作
-========================= */
-function moveChute(amount){
- chuteX=THREE.MathUtils.clamp(chuteX+amount,-3.2,3.2);
-}
-
-document.getElementById("leftBtn").addEventListener("click",()=>moveChute(-.45));
-document.getElementById("rightBtn").addEventListener("click",()=>moveChute(.45));
-document.getElementById("dropBtn").addEventListener("click",dropCoin);
+$("leftBtn").onclick=()=>moveChute(-.15);
+$("rightBtn").onclick=()=>moveChute(.15);
+$("dropBtn").onclick=dropCoin;
 
 window.addEventListener("keydown",e=>{
- if(e.key==="ArrowLeft")moveChute(-.25);
- if(e.key==="ArrowRight")moveChute(.25);
- if(e.key==="Enter" || e.key===" ")dropCoin();
+ if(e.key==="ArrowLeft"){moveChute(-.12);e.preventDefault()}
+ if(e.key==="ArrowRight"){moveChute(.12);e.preventDefault()}
+ if(e.key==="Enter"||e.key===" "){dropCoin();e.preventDefault()}
 });
 
-let chuteMarker=new THREE.Mesh(
- new THREE.BoxGeometry(.8,.12,.5),
- materials.red
-);
-chuteMarker.position.set(0,5.05,-3.4);
-scene.add(chuteMarker);
-
-/* =========================
+/* =====================================
    視点操作
-========================= */
+===================================== */
 renderer.domElement.addEventListener("pointerdown",e=>{
- dragging=true;
- previousPointer={x:e.clientX,y:e.clientY};
+ cameraDragging=true;
+ lastPointer={x:e.clientX,y:e.clientY};
  renderer.domElement.setPointerCapture(e.pointerId);
 });
-
 renderer.domElement.addEventListener("pointermove",e=>{
- if(!dragging)return;
- const dx=e.clientX-previousPointer.x;
- const dy=e.clientY-previousPointer.y;
- previousPointer={x:e.clientX,y:e.clientY};
+ if(!cameraDragging)return;
+ const dx=e.clientX-lastPointer.x;
+ const dy=e.clientY-lastPointer.y;
+ lastPointer={x:e.clientX,y:e.clientY};
  cameraAngle-=dx*.006;
- cameraHeight=THREE.MathUtils.clamp(cameraHeight+dy*.025,-2,5);
+ cameraHeight=THREE.MathUtils.clamp(cameraHeight+dy*.025,-2.5,4);
  updateCamera();
 });
+renderer.domElement.addEventListener("pointerup",()=>cameraDragging=false);
+renderer.domElement.addEventListener("pointercancel",()=>cameraDragging=false);
+$("view").onclick=()=>{
+ cameraAngle=.35;cameraHeight=0;updateCamera();
+};
 
-renderer.domElement.addEventListener("pointerup",()=>dragging=false);
-renderer.domElement.addEventListener("pointercancel",()=>dragging=false);
-
-function updateCamera(){
- const radius=16;
- camera.position.set(
-  Math.sin(cameraAngle)*radius,
-  8+cameraHeight,
-  Math.cos(cameraAngle)*radius
- );
- camera.lookAt(0,2,0);
+/* =====================================
+   お金・メッセージ
+===================================== */
+function updateMoney(){
+ $("money").textContent="所持金：¥"+money.toLocaleString("ja-JP");
+}
+function showMessage(text){
+ $("message").textContent=text;
+ clearTimeout(messageTimer);
+ messageTimer=setTimeout(()=>{
+  $("message").textContent="手前からコインを投入して奥へ転がそう！";
+ },2200);
+}
+function addMoney(amount,reason){
+ money+=amount;
+ updateMoney();
+ showMessage(reason+" +¥"+amount.toLocaleString("ja-JP"));
 }
 
-document.getElementById("viewBtn").addEventListener("click",()=>{
- cameraAngle=0;
- cameraHeight=0;
- updateCamera();
-});
+/* =====================================
+   ボーナスイベント
+===================================== */
+function spawnBonusCoins(count){
+ for(let i=0;i<count;i++){
+  const x=(Math.random()-.5)*5.5;
+  const z=-3.8+Math.random()*1.5;
+  const c=createCoin(x,4.2+i*.025,z,Math.random()*Math.PI);
+  c.body.velocity.set((Math.random()-.5)*.8,-1,1);
+ }
+}
+function addDeflector(){
+ const x=(Math.random()-.5)*4;
+ const bar=addPhysicsBox(x,1.95,-2.1,.22,.35,1.8,mats.gold,.35);
+ helpers.push({mesh:bar.mesh,body:bar.body,type:"deflector"});
+ showMessage("ボーナス！コインの返しが追加された！");
+}
+function makeAnimal(color){
+ const group=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.42,24,20),new THREE.MeshStandardMaterial({color}));
+ body.scale.set(1.2,.8,1.5);
+ group.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),new THREE.MeshStandardMaterial({color}));
+ head.position.set(0,.18,-.42);
+ group.add(head);
+ for(const x of [-.16,.16]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,12,12),mats.black);
+  eye.position.set(x,.22,-.65);group.add(eye);
+ }
+ scene.add(group);
+ return group;
+}
+function squirrelEvent(){
+ const squirrel=makeAnimal(0x9b642f);
+ squirrel.position.set(0,2.3,1);
+ helpers.push({mesh:squirrel,type:"squirrel",trip:0,timer:0});
+ squirrelTrips=0;
+ showMessage("リスがコインを集め始めた！");
+}
+function pandaEvent(){
+ const panda=makeAnimal(0xf0f0ed);
+ panda.position.set(0,3.5,-4.3);
+ helpers.push({mesh:panda,type:"panda",timer:0});
+ showMessage("パンダが転がってきた！");
+}
+function roulette(){
+ const events=[
+  ()=>{spawnBonusCoins(30);showMessage("ルーレット：コイン30枚！")},
+  ()=>{spawnBonusCoins(50);showMessage("ルーレット：コイン50枚！")},
+  ()=>addDeflector(),
+  ()=>squirrelEvent(),
+  ()=>pandaEvent()
+ ];
+ events[Math.floor(Math.random()*events.length)]();
+}
 
-/* =========================
-   リセット警告
-========================= */
-const modal=document.getElementById("modal");
-document.getElementById("resetBtn").addEventListener("click",()=>{
- modal.style.display="flex";
-});
+/* =====================================
+   ボーナス判定
+===================================== */
+function checkBonuses(){
+ for(const c of coinObjects){
+  if(c.bonus)continue;
+  for(const p of pockets){
+   const dx=c.body.position.x-p.x;
+   const dz=c.body.position.z-p.z;
+   if(Math.hypot(dx,dz)<.38 && c.body.position.y<2.4){
+    c.bonus=true;
+    roulette();
+    break;
+   }
+  }
+ }
+ for(const bar of [...goldBars]){
+  for(const c of coinObjects){
+   const p=c.body.position;
+   if(Math.abs(p.x-bar.position.x)<.55&&Math.abs(p.z-bar.position.z)<.45&&p.y<2.5){
+    removeGoldBar(bar);
+    addMoney(500,"金塊獲得！");
+    break;
+   }
+  }
+ }
+}
 
-document.getElementById("cancelBtn").addEventListener("click",()=>{
- modal.style.display="none";
-});
+/* =====================================
+   動物イベント
+===================================== */
+function updateHelpers(dt){
+ for(let i=helpers.length-1;i>=0;i--){
+  const h=helpers[i];
+  h.timer=(h.timer||0)+dt;
 
-document.getElementById("confirmBtn").addEventListener("click",()=>{
- modal.style.display="none";
- resetGame();
-});
+  if(h.type==="squirrel"){
+   h.mesh.position.x=Math.sin(h.timer*1.5)*2.5;
+   h.mesh.position.z=1.2+Math.sin(h.timer*2)*.5;
+   h.mesh.position.y=2.25+Math.abs(Math.sin(h.timer*3))*.15;
 
+   if(h.timer>2.5&&h.trip<5){
+    h.trip++;
+    const c=createCoin(h.mesh.position.x,2.7,-2.8,Math.random()*Math.PI);
+    c.body.velocity.set(0,0,-1);
+    h.timer=0;
+   }
+   if(h.trip>=5&&h.timer>2){
+    scene.remove(h.mesh);
+    helpers.splice(i,1);
+    showMessage("リスのボーナス終了！");
+   }
+  }
+
+  if(h.type==="panda"){
+   h.mesh.position.z+=dt*2.2;
+   h.mesh.position.y=1.9+Math.abs(Math.sin(h.timer*7))*.4;
+   h.mesh.rotation.x+=dt*4;
+   if(h.mesh.position.z>3.2){
+    // パンダが通った場所のコインを少し押す
+    for(const c of coinObjects){
+     const p=c.body.position;
+     if(Math.abs(p.x-h.mesh.position.x)<1.1&&Math.abs(p.z-h.mesh.position.z)<1){
+      c.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*1.5,0,2),c.body.position);
+     }
+    }
+    scene.remove(h.mesh);
+    helpers.splice(i,1);
+    showMessage("パンダが通り過ぎた！");
+   }
+  }
+ }
+}
+
+/* =====================================
+   コインの落下・払い出し
+===================================== */
+function checkCoins(){
+ for(const c of [...coinObjects]){
+  const p=c.body.position;
+
+  // 奥の押し出し台から手前の受け取り台へ落ちる
+  // 手前の受け取りエリアの先端を越えたら払い出し
+  if(p.z>4.05&&p.y<1.25){
+   removeCoin(c);
+   addMoney(100,"コイン獲得！");
+   continue;
+  }
+
+  // 台の外に落ちたコイン
+  if(p.y<-.8||Math.abs(p.x)>7||p.z>7||p.z<-7){
+   removeCoin(c);
+  }
+ }
+}
+
+/* =====================================
+   初回プレゼント・ルール
+===================================== */
+function showModal(html){
+ $("modalBox").innerHTML=html;
+ $("modal").style.display="flex";
+}
+function closeModal(){
+ $("modal").style.display="none";
+}
+function startFirstVisit(){
+ if(!localStorage.getItem("coinGiftReceived")){
+  showModal(`
+   <h2>🎁 30,000円プレゼント！</h2>
+   <p>ゲーム開始記念として、30,000円をプレゼント！</p>
+   <div class="actions"><button class="gold" id="giftReceive">受け取る</button></div>
+  `);
+  $("giftReceive").onclick=()=>{
+   money=30000;
+   localStorage.setItem("coinGiftReceived","yes");
+   updateMoney();
+   showRules();
+  };
+ }else{
+  showRules();
+ }
+}
+function showRules(){
+ if(localStorage.getItem("coinSkipRules")==="yes"){
+  closeModal();return;
+ }
+ showModal(`
+  <h2>遊び方・ルール</h2>
+  <p>
+   ・手前の投入口から100円玉を投入します。<br>
+   ・左右ボタンや矢印キーで投入口を移動できます。<br>
+   ・奥のプッシャーが前後に動き、コインを押し出します。<br>
+   ・手前に落ちたコインは所持金に加算されます。<br>
+   ・金塊を獲得すると500円です。<br>
+   ・ボーナスポケットに入るとルーレットが始まります。<br>
+   ・一時停止中はゲームの動きも止まります。<br>
+   <br>このゲーム内のお金はゲーム専用の仮想通貨です。
+  </p>
+  <label class="check"><input type="checkbox" id="skipRules"> 次から表示しない</label>
+  <div class="actions"><button id="readRules">読みました</button></div>
+ `);
+ $("readRules").onclick=()=>{
+  if($("skipRules").checked)localStorage.setItem("coinSkipRules","yes");
+  closeModal();
+ };
+}
+
+/* =====================================
+   一時停止・ホーム・保存コード
+===================================== */
+function pauseGame(){
+ paused=true;
+ showModal(`
+  <h2>一時停止</h2>
+  <p>ゲームは停止中です。</p>
+  <div class="actions">
+   <button id="resume">ゲームに戻る</button>
+   <button class="secondary" id="home">最初の画面に戻る</button>
+  </div>
+ `);
+ $("resume").onclick=()=>{closeModal();paused=false};
+ $("home").onclick=showHome;
+}
+function encodeSave(){
+ const data={
+  money,
+  chuteX,
+  coins:coinObjects.map(c=>({
+   x:c.body.position.x,y:c.body.position.y,z:c.body.position.z,
+   q:[c.body.quaternion.x,c.body.quaternion.y,c.body.quaternion.z,c.body.quaternion.w],
+   v:[c.body.velocity.x,c.body.velocity.y,c.body.velocity.z]
+  }))
+ };
+ return btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+function decodeSave(code){
+ try{
+  const data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+  if(typeof data.money!=="number"||!Array.isArray(data.coins))throw new Error();
+  money=Math.max(0,data.money);
+  chuteX=THREE.MathUtils.clamp(data.chuteX||0,-.45,.45);
+  clearCoins();
+  for(const d of data.coins){
+   const c=createCoin(d.x,d.y,d.z);
+   if(d.q)c.body.quaternion.set(...d.q);
+   if(d.v)c.body.velocity.set(...d.v);
+  }
+  updateMoney();
+  return true;
+ }catch(e){return false}
+}
+function showHome(){
+ paused=true;
+ const code=encodeSave();
+ showModal(`
+  <h2>最初の画面に戻る</h2>
+  <p>続きから遊ぶ場合は、セーブコードを保存してください。</p>
+  <input id="saveCode" value="${code}" readonly>
+  <div class="actions">
+   <button id="copyCode">コードをコピー</button>
+   <button class="secondary" id="homeCancel">キャンセル</button>
+   <button id="goHome">最初の画面へ</button>
+  </div>
+  <p>別のセーブコードを読み込む</p>
+  <input id="loadCode" placeholder="セーブコードを入力">
+  <button id="loadSave">読み込む</button>
+ `);
+ $("copyCode").onclick=async()=>{
+  try{
+   await navigator.clipboard.writeText(code);
+   showMessage("セーブコードをコピーしました");
+  }catch(e){
+   $("saveCode").select();
+   document.execCommand("copy");
+  }
+ };
+ $("homeCancel").onclick=()=>{closeModal();paused=false};
+ $("goHome").onclick=()=>{
+  closeModal();
+  showModal(`
+   <h2>COIN PUSHER</h2>
+   <p>3Dコインプッシャーへようこそ！</p>
+   <div class="actions"><button id="homeStart">ゲームを始める</button></div>
+  `);
+  $("homeStart").onclick=()=>{closeModal();paused=false};
+ };
+ $("loadSave").onclick=()=>{
+  if(decodeSave($("loadCode").value)){
+   closeModal();paused=false;showMessage("セーブデータを読み込みました");
+  }else{
+   alert("セーブコードが正しくありません");
+  }
+ };
+}
+$("pauseBtn").onclick=()=>{if(!paused)pauseGame()};
+$("resetBtn").onclick=()=>{
+ paused=true;
+ showModal(`
+  <h2>本当にリセットしますか？</h2>
+  <p>所持金・台の上のコイン・ゲームの進行状況がすべて初期状態に戻ります。<br>この操作は取り消せません。</p>
+  <div class="actions">
+   <button class="secondary" id="resetCancel">キャンセル</button>
+   <button class="danger" id="resetConfirm">リセットする</button>
+  </div>
+ `);
+ $("resetCancel").onclick=()=>{closeModal();paused=false};
+ $("resetConfirm").onclick=()=>{
+  closeModal();
+  resetGame();
+ };
+};
 function resetGame(){
  money=30000;
  chuteX=0;
  pusherPhase=0;
+ for(const h of helpers)scene.remove(h.mesh);
+ helpers.length=0;
+ for(const b of [...goldBars])removeGoldBar(b);
+ for(const h of [...helpers]){
+  if(h.body)world.removeBody(h.body);
+ }
  createInitialCoins();
  updateMoney();
- showMessage("ゲームを初期状態に戻しました");
+ paused=false;
+ showMessage("初期状態に戻しました！");
 }
 
-/* =========================
-   メッセージ
-========================= */
-let messageTimer;
-function showMessage(text){
- const el=document.getElementById("message");
- el.textContent=text;
- clearTimeout(messageTimer);
- messageTimer=setTimeout(()=>{
-  el.textContent="画面をドラッグ：視点変更 ／ 矢印キー：投入口移動";
- },1800);
-}
-
-/* =========================
-   コイン落下判定
-========================= */
-function checkCoins(){
- for(let i=coinObjects.length-1;i>=0;i--){
-  const c=coinObjects[i];
-  const p=c.body.position;
-
-  // 台の手前から落ちたコインを回収
-  if(p.z>4.4 && p.y<4.2){
-   money+=100;
-   updateMoney();
-   world.removeBody(c.body);
-   scene.remove(c.mesh);
-   coinObjects.splice(i,1);
-   showMessage("100円玉を獲得！ +¥100");
-  }
-
-  // 台の外へ落ちたコインを削除
-  else if(p.y<-4 || Math.abs(p.x)>8){
-   world.removeBody(c.body);
-   scene.remove(c.mesh);
-   coinObjects.splice(i,1);
-  }
- }
-}
-
-/* =========================
+/* =====================================
    アニメーション
-========================= */
+===================================== */
 const clock=new THREE.Clock();
 let accumulator=0;
-const fixedTimeStep=1/60;
+const fixed=1/60;
 
 function animate(){
  requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
 
- const delta=Math.min(clock.getDelta(),.05);
- accumulator+=delta;
+ if(!paused){
+  pusherPhase+=dt*1.05;
 
- pusherPhase+=delta*1.15;
- const pushMove=Math.sin(pusherPhase)*.65;
+  // 奥から手前へ、往復するプッシャー
+  const z=-1.55+Math.sin(pusherPhase)*.62;
+  const oldZ=pusherBody.position.z;
+  pusherBody.velocity.set(0,0,(z-oldZ)/Math.max(dt,.001));
+  pusherBody.position.z=z;
+  pusherGroup.position.z=z+1.45;
 
- // プッシャーを前後に動かす
- const upperZ=-1.65+pushMove;
- const lowerZ=-1.65+Math.sin(pusherPhase-1)*.65;
+  // 投入口の位置
+  chuteMarker.position.x=chuteX;
 
- upperPusher.body.position.z=upperZ;
- lowerPusher.body.position.z=lowerZ;
+  accumulator+=dt;
+  while(accumulator>=fixed){
+   world.step(fixed);
+   accumulator-=fixed;
+  }
 
- upperPusher.group.position.z=upperZ;
- lowerPusher.group.position.z=lowerZ;
+  for(const c of coinObjects){
+   c.mesh.position.set(c.body.position.x,c.body.position.y,c.body.position.z);
+   c.mesh.quaternion.set(
+    c.body.quaternion.x,c.body.quaternion.y,
+    c.body.quaternion.z,c.body.quaternion.w
+   );
+  }
 
- // 投入口表示
- chuteMarker.position.x=chuteX;
+  checkCoins();
+  checkBonuses();
+  updateHelpers(dt);
 
- while(accumulator>=fixedTimeStep){
-  world.step(fixedTimeStep);
-  accumulator-=fixedTimeStep;
+  // 金塊は一定時間ごとに登場
+  if(Math.random()<dt*.012&&goldBars.length<2)createGoldBar();
+ }else{
+  accumulator=0;
  }
 
- // 物理位置を3D表示へ反映
- for(const c of coinObjects){
-  c.mesh.position.set(
-   c.body.position.x,
-   c.body.position.y,
-   c.body.position.z
-  );
-  c.mesh.quaternion.set(
-   c.body.quaternion.x,
-   c.body.quaternion.y,
-   c.body.quaternion.z,
-   c.body.quaternion.w
-  );
- }
-
- checkCoins();
  renderer.render(scene,camera);
 }
 
+/* =====================================
+   起動
+===================================== */
 createInitialCoins();
 updateMoney();
+startFirstVisit();
 animate();
 
 window.addEventListener("resize",()=>{
